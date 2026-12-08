@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Caja;
+use App\Models\EgresoCaja;
 use App\Models\Pedido;
 use App\Models\Venta;
 use Illuminate\Http\Request;
@@ -12,16 +13,39 @@ class CajaController extends Controller
 {
     public function index()
     {
-        $cajaAbierta = Caja::where('estado', 'abierta')->latest()->first();
+        $cajaAbierta = Caja::with(['ventas', 'egresos.usuario'])
+            ->where('estado', 'abierta')
+            ->latest()
+            ->first();
+
+        $resumenMetodos = [
+            'efectivo' => 0,
+            'qr'       => 0,
+            'tarjeta'  => 0,
+            'mixto'    => 0,
+        ];
+
+        if ($cajaAbierta) {
+            foreach ($resumenMetodos as $metodo => $valor) {
+                $resumenMetodos[$metodo] = $cajaAbierta->ventas()
+                    ->where('metodo_pago', $metodo)
+                    ->sum('total');
+            }
+        }
 
         $pedidosPorCobrar = Pedido::with(['mesa', 'detalles.producto'])
             ->whereIn('estado', ['pendiente', 'en_preparacion', 'listo', 'entregado'])
             ->orderBy('created_at', 'asc')
             ->get();
 
-        $historialCajas = Caja::with('usuario')->latest()->paginate(8);
+        $historialCajas = Caja::with(['usuario', 'egresos'])->latest()->paginate(8);
 
-        return view('admin.caja.index', compact('cajaAbierta', 'pedidosPorCobrar', 'historialCajas'));
+        return view('admin.caja.index', compact(
+            'cajaAbierta',
+            'resumenMetodos',
+            'pedidosPorCobrar',
+            'historialCajas'
+        ));
     }
 
     public function abrir(Request $request)
@@ -42,6 +66,31 @@ class CajaController extends Controller
         ]);
 
         return back()->with('success', 'Caja abierta correctamente.');
+    }
+
+    public function registrarEgreso(Request $request)
+    {
+        $cajaAbierta = Caja::where('estado', 'abierta')->latest()->first();
+
+        if (!$cajaAbierta) {
+            return back()->with('error', 'Debes tener una caja abierta para registrar un gasto.');
+        }
+
+        $request->validate([
+            'concepto'    => ['required', 'string', 'max:200'],
+            'monto'       => ['required', 'numeric', 'min:0.50'],
+            'comprobante' => ['nullable', 'string', 'max:50'],
+        ]);
+
+        EgresoCaja::create([
+            'caja_id'     => $cajaAbierta->id,
+            'user_id'     => auth()->id(),
+            'concepto'    => $request->concepto,
+            'monto'       => $request->monto,
+            'comprobante' => $request->comprobante,
+        ]);
+
+        return back()->with('success', 'Egreso / gasto menor registrado en caja.');
     }
 
     public function cobrar(Request $request, Pedido $pedido)
@@ -108,7 +157,8 @@ class CajaController extends Controller
             return back()->with('error', 'Esta caja ya está cerrada.');
         }
 
-        $montoFinal = $caja->monto_inicial + $caja->total_ventas;
+        $totalEgresos = $caja->egresos()->sum('monto');
+        $montoFinal = ($caja->monto_inicial + $caja->total_ventas) - $totalEgresos;
 
         $caja->update([
             'monto_final'   => $montoFinal,
@@ -117,6 +167,21 @@ class CajaController extends Controller
             'observaciones' => $request->observaciones,
         ]);
 
-        return back()->with('success', 'Arqueo y cierre de caja completado.');
+        return redirect()->route('admin.caja.cierre_ticket', $caja)
+            ->with('success', 'Arqueo y cierre de caja completado.');
+    }
+
+    public function cierreTicket(Caja $caja)
+    {
+        $caja->load(['usuario', 'ventas', 'egresos']);
+
+        $porMetodo = [
+            'efectivo' => $caja->ventas->where('metodo_pago', 'efectivo')->sum('total'),
+            'qr'       => $caja->ventas->where('metodo_pago', 'qr')->sum('total'),
+            'tarjeta'  => $caja->ventas->where('metodo_pago', 'tarjeta')->sum('total'),
+            'mixto'    => $caja->ventas->where('metodo_pago', 'mixto')->sum('total'),
+        ];
+
+        return view('admin.caja.cierre_ticket', compact('caja', 'porMetodo'));
     }
 }

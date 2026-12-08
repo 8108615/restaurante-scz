@@ -27,22 +27,48 @@ class MenuSeeder extends Seeder
 
         Producto::firstOrCreate(
             ['nombre' => 'Bife Chorizo (350g)'],
-            ['categoria_id' => $parrilla->id, 'precio' => 85.00, 'descripcion' => 'Acompañado de arroz con queso, yuca frita y ensalada.', 'disponible' => true]
+            [
+                'categoria_id'   => $parrilla->id,
+                'precio'         => 85.00,
+                'descripcion'    => 'Acompañado de arroz con queso, yuca frita y ensalada.',
+                'disponible'     => true,
+                'controla_stock' => false,
+            ]
         );
 
         Producto::firstOrCreate(
             ['nombre' => 'Majadito de Charque Batido'],
-            ['categoria_id' => $tipicos->id, 'precio' => 45.00, 'descripcion' => 'Con huevo frito, plátano maduro frito y ensalada fresca.', 'disponible' => true]
+            [
+                'categoria_id'   => $tipicos->id,
+                'precio'         => 45.00,
+                'descripcion'    => 'Con huevo frito, plátano maduro frito y ensalada fresca.',
+                'disponible'     => true,
+                'controla_stock' => false,
+            ]
         );
 
         Producto::firstOrCreate(
             ['nombre' => 'Keperí al Horno'],
-            ['categoria_id' => $tipicos->id, 'precio' => 55.00, 'descripcion' => 'Porción jugosa de keperí con arroz con queso y yuca.', 'disponible' => true]
+            [
+                'categoria_id'   => $tipicos->id,
+                'precio'         => 55.00,
+                'descripcion'    => 'Porción jugosa de keperí con arroz con queso y yuca.',
+                'disponible'     => true,
+                'controla_stock' => false,
+            ]
         );
 
         Producto::firstOrCreate(
             ['nombre' => 'Jarra de Mocochinchi (1.5 L)'],
-            ['categoria_id' => $bebidas->id, 'precio' => 25.00, 'descripcion' => 'Refresco tradicional bien frío con canela y clavo.', 'disponible' => true]
+            [
+                'categoria_id'   => $bebidas->id,
+                'precio'         => 25.00,
+                'descripcion'    => 'Refresco tradicional bien frío con canela y clavo.',
+                'disponible'     => true,
+                'controla_stock' => true,
+                'stock_actual'   => 25,
+                'stock_minimo'   => 5,
+            ]
         );
     }
 }

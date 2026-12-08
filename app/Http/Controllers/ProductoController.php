@@ -32,12 +32,15 @@ class ProductoController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'categoria_id' => ['required', 'exists:categorias,id'],
-            'nombre'       => ['required', 'string', 'max:150'],
-            'descripcion'  => ['nullable', 'string', 'max:500'],
-            'precio'       => ['required', 'numeric', 'min:0'],
-            'imagen'       => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'disponible'   => ['required', 'boolean'],
+            'categoria_id'   => ['required', 'exists:categorias,id'],
+            'nombre'         => ['required', 'string', 'max:150'],
+            'descripcion'    => ['nullable', 'string', 'max:500'],
+            'precio'         => ['required', 'numeric', 'min:0'],
+            'imagen'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'disponible'     => ['required', 'boolean'],
+            'controla_stock' => ['nullable', 'boolean'],
+            'stock_actual'   => ['nullable', 'integer', 'min:0'],
+            'stock_minimo'   => ['nullable', 'integer', 'min:0'],
         ]);
 
         $imagenPath = null;
@@ -45,13 +48,18 @@ class ProductoController extends Controller
             $imagenPath = $request->file('imagen')->store('productos', 'public');
         }
 
+        $controlaStock = $request->boolean('controla_stock');
+
         Producto::create([
-            'categoria_id' => $request->categoria_id,
-            'nombre'       => $request->nombre,
-            'descripcion'  => $request->descripcion,
-            'precio'       => $request->precio,
-            'imagen'       => $imagenPath,
-            'disponible'   => $request->disponible,
+            'categoria_id'   => $request->categoria_id,
+            'nombre'         => $request->nombre,
+            'descripcion'    => $request->descripcion,
+            'precio'         => $request->precio,
+            'imagen'         => $imagenPath,
+            'disponible'     => $request->disponible,
+            'controla_stock' => $controlaStock,
+            'stock_actual'   => $controlaStock ? ($request->stock_actual ?? 0) : 0,
+            'stock_minimo'   => $controlaStock ? ($request->stock_minimo ?? 5) : 5,
         ]);
 
         return redirect()->route('admin.productos.index')
@@ -67,15 +75,29 @@ class ProductoController extends Controller
     public function update(Request $request, Producto $producto)
     {
         $request->validate([
-            'categoria_id' => ['required', 'exists:categorias,id'],
-            'nombre'       => ['required', 'string', 'max:150'],
-            'descripcion'  => ['nullable', 'string', 'max:500'],
-            'precio'       => ['required', 'numeric', 'min:0'],
-            'imagen'       => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'disponible'   => ['required', 'boolean'],
+            'categoria_id'   => ['required', 'exists:categorias,id'],
+            'nombre'         => ['required', 'string', 'max:150'],
+            'descripcion'    => ['nullable', 'string', 'max:500'],
+            'precio'         => ['required', 'numeric', 'min:0'],
+            'imagen'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'disponible'     => ['required', 'boolean'],
+            'controla_stock' => ['nullable', 'boolean'],
+            'stock_actual'   => ['nullable', 'integer', 'min:0'],
+            'stock_minimo'   => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $data = $request->only(['categoria_id', 'nombre', 'descripcion', 'precio', 'disponible']);
+        $controlaStock = $request->boolean('controla_stock');
+
+        $data = [
+            'categoria_id'   => $request->categoria_id,
+            'nombre'         => $request->nombre,
+            'descripcion'    => $request->descripcion,
+            'precio'         => $request->precio,
+            'disponible'     => $request->disponible,
+            'controla_stock' => $controlaStock,
+            'stock_actual'   => $controlaStock ? ($request->stock_actual ?? 0) : 0,
+            'stock_minimo'   => $controlaStock ? ($request->stock_minimo ?? 5) : 5,
+        ];
 
         if ($request->hasFile('imagen')) {
             if ($producto->imagen && Storage::disk('public')->exists($producto->imagen)) {

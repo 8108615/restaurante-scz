@@ -16,6 +16,9 @@ return new class extends Migration
             $table->decimal('precio', 10, 2);
             $table->string('imagen')->nullable();
             $table->boolean('disponible')->default(true);
+            $table->boolean('controla_stock')->default(false);
+            $table->integer('stock_actual')->default(0);
+            $table->integer('stock_minimo')->default(5);
             $table->timestamps();
         });
     }

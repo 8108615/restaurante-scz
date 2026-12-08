@@ -58,30 +58,52 @@
                 </div>
                 @endcan
             @else
-                <!-- Resumen de Caja Activa -->
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
-                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
-                        <span class="text-xs uppercase text-gray-400 font-semibold">Monto Base Inicial</span>
-                        <div class="text-2xl font-bold text-white mt-1">Bs. {{ number_format($cajaAbierta->monto_inicial, 2) }}</div>
+                @php
+                    $totalEgresosTurno = $cajaAbierta->egresos->sum('monto');
+                    $saldoNetoCaja = ($cajaAbierta->monto_inicial + $cajaAbierta->total_ventas) - $totalEgresosTurno;
+                    $efectivoGaveta = ($cajaAbierta->monto_inicial + $resumenMetodos['efectivo']) - $totalEgresosTurno;
+                @endphp
+
+                <!-- Barra de Acción Rápida de Egresos -->
+                <div class="flex justify-end">
+                    <button type="button" @click="modalEgreso = true"
+                            class="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-gray-950 font-bold text-xs rounded-lg shadow transition">
+                        <i class="fas fa-minus-circle"></i> Registrar Gasto / Egreso de Caja
+                    </button>
+                </div>
+
+                <!-- Tarjetas Principales de Caja Activa -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                        <span class="text-[11px] uppercase text-gray-400 font-semibold">Base Inicial</span>
+                        <div class="text-xl font-bold text-white mt-1">Bs. {{ number_format($cajaAbierta->monto_inicial, 2) }}</div>
                     </div>
 
-                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-5">
-                        <span class="text-xs uppercase text-gray-400 font-semibold">Ventas del Turno</span>
-                        <div class="text-2xl font-bold text-emerald-400 mt-1">Bs. {{ number_format($cajaAbierta->total_ventas, 2) }}</div>
-                    </div>
-
-                    <div class="bg-gray-900 border border-amber-500/30 rounded-xl p-5">
-                        <span class="text-xs uppercase text-amber-400 font-semibold">Total Esperado en Caja</span>
-                        <div class="text-2xl font-bold text-amber-400 mt-1">
-                            Bs. {{ number_format($cajaAbierta->monto_inicial + $cajaAbierta->total_ventas, 2) }}
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                        <span class="text-[11px] uppercase text-gray-400 font-semibold">Ventas del Turno</span>
+                        <div class="text-xl font-bold text-emerald-400 mt-1">Bs. {{ number_format($cajaAbierta->total_ventas, 2) }}</div>
+                        <div class="text-[10px] text-gray-500 mt-1">
+                            Efec: {{ number_format($resumenMetodos['efectivo'], 2) }} | QR: {{ number_format($resumenMetodos['qr'], 2) }} | Tarj: {{ number_format($resumenMetodos['tarjeta'], 2) }}
                         </div>
                     </div>
 
-                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 flex flex-col justify-center">
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                        <span class="text-[11px] uppercase text-rose-400 font-semibold">Egresos / Gastos</span>
+                        <div class="text-xl font-bold text-rose-400 mt-1">- Bs. {{ number_format($totalEgresosTurno, 2) }}</div>
+                        <div class="text-[10px] text-gray-500 mt-1">{{ $cajaAbierta->egresos->count() }} salidas registradas</div>
+                    </div>
+
+                    <div class="bg-gray-900 border border-amber-500/40 rounded-xl p-4">
+                        <span class="text-[11px] uppercase text-amber-400 font-semibold">Efectivo en Gaveta</span>
+                        <div class="text-xl font-bold text-amber-400 mt-1">Bs. {{ number_format($efectivoGaveta, 2) }}</div>
+                        <div class="text-[10px] text-gray-400 mt-1">Total Turno: Bs. {{ number_format($saldoNetoCaja, 2) }}</div>
+                    </div>
+
+                    <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 flex flex-col justify-center">
                         @can('caja.abrir_cerrar')
                         <button type="button" @click="modalCierre = true"
-                                class="w-full py-2.5 px-4 bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/40 font-bold rounded-xl text-sm transition flex items-center justify-center gap-2">
-                            <i class="fas fa-lock"></i> Arqueo y Cierre de Caja
+                                class="w-full py-2.5 px-3 bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/40 font-bold rounded-xl text-xs transition flex items-center justify-center gap-2">
+                            <i class="fas fa-lock"></i> Arqueo y Cierre
                         </button>
                         @endcan
                     </div>
@@ -152,6 +174,42 @@
                         </table>
                     </div>
                 </div>
+
+                <!-- Egresos del Turno Actual -->
+                @if($cajaAbierta->egresos->count() > 0)
+                <div class="bg-gray-900 border border-gray-800 shadow-xl sm:rounded-xl overflow-hidden">
+                    <div class="px-6 py-3.5 border-b border-gray-800 flex items-center justify-between">
+                        <h3 class="font-bold text-xs uppercase tracking-wider text-rose-400">
+                            <i class="fas fa-receipt mr-1.5"></i> Gastos / Egresos Registrados en este Turno
+                        </h3>
+                        <span class="text-xs font-bold text-rose-400">Total: - Bs. {{ number_format($totalEgresosTurno, 2) }}</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left text-gray-300">
+                            <thead class="uppercase bg-gray-800/60 text-gray-400 border-b border-gray-800">
+                                <tr>
+                                    <th class="px-6 py-2.5">Hora</th>
+                                    <th class="px-6 py-2.5">Concepto</th>
+                                    <th class="px-6 py-2.5">Comprobante</th>
+                                    <th class="px-6 py-2.5">Registrado por</th>
+                                    <th class="px-6 py-2.5 text-right">Monto (Bs.)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-800">
+                                @foreach($cajaAbierta->egresos as $eg)
+                                <tr>
+                                    <td class="px-6 py-2.5 text-gray-400">{{ $eg->created_at->format('H:i') }}</td>
+                                    <td class="px-6 py-2.5 font-medium text-white">{{ $eg->concepto }}</td>
+                                    <td class="px-6 py-2.5 text-gray-400">{{ $eg->comprobante ?? 'S/N' }}</td>
+                                    <td class="px-6 py-2.5 text-gray-400">{{ $eg->usuario->name ?? 'N/A' }}</td>
+                                    <td class="px-6 py-2.5 text-right font-bold text-rose-400">- Bs. {{ number_format($eg->monto, 2) }}</td>
+                                </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                @endif
             @endif
 
             <!-- Historial de Cajas -->
@@ -168,23 +226,29 @@
                                 <th class="px-6 py-3">Cierre</th>
                                 <th class="px-6 py-3 text-right">Inicial (Bs.)</th>
                                 <th class="px-6 py-3 text-right">Ventas (Bs.)</th>
+                                <th class="px-6 py-3 text-right">Egresos (Bs.)</th>
                                 <th class="px-6 py-3 text-right">Total Final (Bs.)</th>
-                                <th class="px-6 py-3 text-center">Estado</th>
+                                <th class="px-6 py-3 text-center">Estado / Ticket</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-800">
                             @forelse($historialCajas as $caja)
+                            @php
+                                $egresosHist = $caja->egresos->sum('monto');
+                                $saldoActualHist = ($caja->monto_inicial + $caja->total_ventas) - $egresosHist;
+                            @endphp
                             <tr>
                                 <td class="px-6 py-3.5 font-medium text-white">{{ $caja->usuario->name ?? 'N/A' }}</td>
                                 <td class="px-6 py-3.5 text-xs text-gray-400">{{ $caja->fecha_apertura->format('d/m/Y H:i') }}</td>
                                 <td class="px-6 py-3.5 text-xs text-gray-400">{{ $caja->fecha_cierre ? $caja->fecha_cierre->format('d/m/Y H:i') : 'En curso' }}</td>
                                 <td class="px-6 py-3.5 text-right">Bs. {{ number_format($caja->monto_inicial, 2) }}</td>
                                 <td class="px-6 py-3.5 text-right text-emerald-400 font-semibold">Bs. {{ number_format($caja->total_ventas, 2) }}</td>
+                                <td class="px-6 py-3.5 text-right text-rose-400">Bs. {{ number_format($egresosHist, 2) }}</td>
                                 <td class="px-6 py-3.5 text-right font-bold text-amber-400">
                                     @if($caja->monto_final !== null)
                                         Bs. {{ number_format($caja->monto_final, 2) }}
                                     @else
-                                        Bs. {{ number_format($caja->monto_inicial + $caja->total_ventas, 2) }}
+                                        Bs. {{ number_format($saldoActualHist, 2) }}
                                         <span class="block text-[10px] font-normal text-gray-500">(En curso)</span>
                                     @endif
                                 </td>
@@ -192,13 +256,16 @@
                                     @if($caja->estado === 'abierta')
                                         <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Abierta</span>
                                     @else
-                                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-800 text-gray-400 border border-gray-700">Cerrada</span>
+                                        <a href="{{ route('admin.caja.cierre_ticket', $caja) }}"
+                                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-800 hover:bg-gray-700 text-amber-400 border border-gray-700 transition">
+                                            <i class="fas fa-print"></i> Arqueo
+                                        </a>
                                     @endif
                                 </td>
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="7" class="px-6 py-6 text-center text-gray-500">Sin registros de caja anteriores.</td>
+                                <td colspan="8" class="px-6 py-6 text-center text-gray-500">Sin registros de caja anteriores.</td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -283,15 +350,58 @@
             </div>
         </div>
 
-        <!-- MODAL DE CIERRE DE CAJA -->
+        <!-- MODAL DE EGRESO / GASTO MENOR -->
         @if($cajaAbierta)
+        <div x-show="modalEgreso" x-cloak
+             class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+            <div @click.away="modalEgreso = false"
+                 class="bg-gray-900 border border-gray-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
+                <h3 class="font-bold text-lg text-white flex items-center gap-2 border-b border-gray-800 pb-3">
+                    <i class="fas fa-minus-circle text-amber-400"></i>
+                    <span>Registrar Gasto / Salida de Efectivo</span>
+                </h3>
+
+                <form action="{{ route('admin.caja.egreso') }}" method="POST" class="space-y-4">
+                    @csrf
+                    <div>
+                        <label class="block text-xs font-medium text-gray-400 mb-1">Concepto / Motivo del Gasto *</label>
+                        <input type="text" name="concepto" required placeholder="Ej. Compra de bolsas de hielo y limones"
+                               class="w-full rounded-lg bg-gray-950 border-gray-700 text-gray-100 text-sm focus:border-amber-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Monto (Bs.) *</label>
+                            <input type="number" step="0.50" min="0.50" name="monto" required placeholder="0.00"
+                                   class="w-full rounded-lg bg-gray-950 border-gray-700 text-white font-bold text-sm focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-400 mb-1">Nro. Recibo / Nota</label>
+                            <input type="text" name="comprobante" placeholder="Opcional"
+                                   class="w-full rounded-lg bg-gray-950 border-gray-700 text-gray-100 text-sm focus:border-amber-500">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-3 border-t border-gray-800">
+                        <button type="button" @click="modalEgreso = false"
+                                class="px-4 py-2 bg-gray-800 text-gray-300 rounded-lg text-sm">Cancelar</button>
+                        <button type="submit"
+                                class="px-5 py-2 bg-amber-500 hover:bg-amber-600 text-gray-950 font-bold rounded-lg text-sm">
+                            Guardar Egreso
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL DE CIERRE DE CAJA -->
         <div x-show="modalCierre" x-cloak
              class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
             <div @click.away="modalCierre = false"
                  class="bg-gray-900 border border-gray-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5">
                 <h3 class="font-bold text-lg text-white flex items-center gap-2 border-b border-gray-800 pb-3">
                     <i class="fas fa-lock text-rose-400"></i>
-                    <span>Cerrar Turno de Caja</span>
+                    <span>Arqueo y Cierre de Turno</span>
                 </h3>
 
                 <form action="{{ route('admin.caja.cerrar', $cajaAbierta) }}" method="POST" class="space-y-4">
@@ -302,12 +412,24 @@
                             <span class="text-white font-semibold">Bs. {{ number_format($cajaAbierta->monto_inicial, 2) }}</span>
                         </div>
                         <div class="flex justify-between text-gray-400">
-                            <span>Ventas Registradas:</span>
-                            <span class="text-emerald-400 font-semibold">Bs. {{ number_format($cajaAbierta->total_ventas, 2) }}</span>
+                            <span>Ventas Efectivo:</span>
+                            <span class="text-emerald-400">Bs. {{ number_format($resumenMetodos['efectivo'], 2) }}</span>
+                        </div>
+                        <div class="flex justify-between text-gray-400">
+                            <span>Ventas QR Simple:</span>
+                            <span class="text-sky-400">Bs. {{ number_format($resumenMetodos['qr'], 2) }}</span>
+                        </div>
+                        <div class="flex justify-between text-gray-400">
+                            <span>Ventas Tarjeta / Mixto:</span>
+                            <span class="text-indigo-400">Bs. {{ number_format($resumenMetodos['tarjeta'] + $resumenMetodos['mixto'], 2) }}</span>
+                        </div>
+                        <div class="flex justify-between text-rose-400">
+                            <span>(-) Egresos / Gastos:</span>
+                            <span>- Bs. {{ number_format($totalEgresosTurno, 2) }}</span>
                         </div>
                         <div class="flex justify-between text-base font-bold pt-2 border-t border-gray-800">
-                            <span class="text-amber-400">Total Cierre:</span>
-                            <span class="text-amber-400">Bs. {{ number_format($cajaAbierta->monto_inicial + $cajaAbierta->total_ventas, 2) }}</span>
+                            <span class="text-amber-400">Saldo Neto Cierre:</span>
+                            <span class="text-amber-400">Bs. {{ number_format($saldoNetoCaja, 2) }}</span>
                         </div>
                     </div>
 
@@ -322,7 +444,7 @@
                                 class="px-4 py-2 bg-gray-800 text-gray-300 rounded-lg text-sm">Cancelar</button>
                         <button type="submit"
                                 class="px-5 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-lg text-sm">
-                            Confirmar Cierre
+                            Confirmar Cierre e Imprimir
                         </button>
                     </div>
                 </form>
@@ -337,6 +459,7 @@
         function cajaCobro() {
             return {
                 modalAbierto: false,
+                modalEgreso: false,
                 modalCierre: false,
                 pedidoId: null,
                 pedidoCodigo: '',

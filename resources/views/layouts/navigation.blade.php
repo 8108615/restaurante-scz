@@ -61,6 +61,12 @@
                         <i class="fas fa-cash-register mr-1.5"></i> Caja
                     </x-nav-link>
                     @endcan
+
+                    @can('reportes.ver')
+                    <x-nav-link :href="route('admin.reportes.index')" :active="request()->routeIs('admin.reportes.*')" class="whitespace-nowrap">
+                        <i class="fas fa-chart-pie mr-1.5"></i> Reportes
+                    </x-nav-link>
+                    @endcan
                 </div>
             </div>
 

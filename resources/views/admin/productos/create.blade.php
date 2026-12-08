@@ -12,7 +12,7 @@
         </div>
     </x-slot>
 
-    <div class="py-8">
+    <div class="py-8" x-data="{ controlaStock: {{ old('controla_stock') ? 'true' : 'false' }} }">
         <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-gray-900 border border-gray-800 shadow-xl sm:rounded-xl p-6 sm:p-8">
                 <form action="{{ route('admin.productos.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
@@ -77,10 +77,35 @@
                             <label for="disponible" class="block text-sm font-medium text-gray-300 mb-1">Disponibilidad *</label>
                             <select name="disponible" id="disponible" required
                                     class="w-full rounded-lg bg-gray-950 border-gray-700 text-gray-100 focus:border-amber-500 focus:ring-amber-500">
-                                <option value="1" {{ old('disponible', '1') == '1' ? 'selected' : '' }}>Disponible (En stock)</option>
+                                <option value="1" {{ old('disponible', '1') == '1' ? 'selected' : '' }}>Disponible (En carta)</option>
                                 <option value="0" {{ old('disponible') == '0' ? 'selected' : '' }}>Agotado (No disponible hoy)</option>
                             </select>
                             @error('disponible') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    <!-- Control de Stock / Inventario -->
+                    <div class="bg-gray-950 border border-gray-800 rounded-xl p-5 space-y-4">
+                        <label class="inline-flex items-center gap-3 cursor-pointer">
+                            <input type="checkbox" name="controla_stock" value="1" x-model="controlaStock"
+                                   class="rounded bg-gray-900 border-gray-700 text-amber-500 focus:ring-amber-500">
+                            <div>
+                                <span class="text-sm font-bold text-white block">Controlar Stock por Unidades</span>
+                                <span class="text-xs text-gray-400">Recomendado para bebidas, gaseosas o productos envasados. Se descontará automáticamente al vender.</span>
+                            </div>
+                        </label>
+
+                        <div x-show="controlaStock" x-cloak class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-gray-800">
+                            <div>
+                                <label for="stock_actual" class="block text-xs font-medium text-gray-400 mb-1">Stock Inicial (Unidades) *</label>
+                                <input type="number" min="0" name="stock_actual" id="stock_actual" value="{{ old('stock_actual', 20) }}"
+                                       class="w-full rounded-lg bg-gray-900 border-gray-700 text-white font-bold text-sm focus:border-amber-500">
+                            </div>
+                            <div>
+                                <label for="stock_minimo" class="block text-xs font-medium text-gray-400 mb-1">Alerta de Stock Mínimo *</label>
+                                <input type="number" min="0" name="stock_minimo" id="stock_minimo" value="{{ old('stock_minimo', 5) }}"
+                                       class="w-full rounded-lg bg-gray-900 border-gray-700 text-amber-400 font-bold text-sm focus:border-amber-500">
+                            </div>
                         </div>
                     </div>
 

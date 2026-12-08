@@ -41,6 +41,7 @@
                                 <th class="px-6 py-4">Plato / Producto</th>
                                 <th class="px-6 py-4">Categoría</th>
                                 <th class="px-6 py-4 text-right">Precio (Bs.)</th>
+                                <th class="px-6 py-4 text-center">Stock</th>
                                 <th class="px-6 py-4 text-center">Disponibilidad</th>
                                 <th class="px-6 py-4 text-right">Acciones</th>
                             </tr>
@@ -71,6 +72,25 @@
                                     <span class="font-bold text-base text-emerald-400">
                                         Bs. {{ number_format($producto->precio, 2) }}
                                     </span>
+                                </td>
+                                <td class="px-6 py-4 text-center whitespace-nowrap">
+                                    @if($producto->controla_stock)
+                                        @if($producto->stock_actual <= 0)
+                                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-500/15 text-red-400 border border-red-500/30">
+                                                Sin stock (0)
+                                            </span>
+                                        @elseif($producto->stock_bajo)
+                                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                                <i class="fas fa-exclamation-triangle mr-1"></i> {{ $producto->stock_actual }} unid.
+                                            </span>
+                                        @else
+                                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-500/15 text-sky-400 border border-sky-500/30">
+                                                {{ $producto->stock_actual }} unid.
+                                            </span>
+                                        @endif
+                                    @else
+                                        <span class="text-xs text-gray-500 italic">A la orden</span>
+                                    @endif
                                 </td>
                                 <td class="px-6 py-4 text-center whitespace-nowrap">
                                     @if($producto->disponible)
@@ -110,7 +130,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                                <td colspan="6" class="px-6 py-8 text-center text-gray-500">
                                     No hay platos o productos registrados en esta categoría.
                                 </td>
                             </tr>

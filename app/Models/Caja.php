@@ -39,4 +39,13 @@ class Caja extends Model
     {
         return $this->hasMany(Venta::class);
     }
+    public function egresos(): HasMany
+    {
+        return $this->hasMany(EgresoCaja::class);
+    }
+
+    public function getTotalEgresosAttribute(): float
+    {
+        return (float) $this->egresos()->sum('monto');
+    }
 }

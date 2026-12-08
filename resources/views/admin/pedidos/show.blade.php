@@ -76,7 +76,7 @@
                 </div>
             </div>
 
-            <!-- Panel Derecho: Agregar más platos y Acciones -->
+            <!-- Panel Derecho: Agregar más platos, Cambiar Mesa y Acciones -->
             <div class="space-y-6">
                 @if(!in_array($pedido->estado, ['pagado', 'anulado']))
                 <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl space-y-4">
@@ -95,6 +95,7 @@
                                         @foreach($cat->productos as $prod)
                                             <option value="{{ $prod->id }}">
                                                 {{ $prod->nombre }} - Bs. {{ number_format($prod->precio, 2) }}
+                                                {{ $prod->controla_stock ? "(Stock: {$prod->stock_actual})" : '' }}
                                             </option>
                                         @endforeach
                                     </optgroup>
@@ -122,6 +123,34 @@
                     </form>
                 </div>
 
+                <!-- Cambiar de Mesa -->
+                @if($mesasLibres->count() > 0)
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl space-y-4">
+                    <h3 class="font-bold text-sm uppercase tracking-wider text-sky-400">
+                        <i class="fas fa-exchange-alt mr-1"></i> Cambiar de Mesa
+                    </h3>
+
+                    <form action="{{ route('admin.pedidos.cambiar_mesa', $pedido) }}" method="POST" class="space-y-3">
+                        @csrf
+                        @method('PATCH')
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1">Trasladar cuenta a mesa libre:</label>
+                            <select name="nueva_mesa_id" required
+                                    class="w-full rounded-lg bg-gray-950 border-gray-700 text-gray-100 text-sm focus:border-sky-500">
+                                @foreach($mesasLibres as $m)
+                                    <option value="{{ $m->id }}">{{ $m->numero }} — {{ $m->zona }} ({{ $m->capacidad }} pers.)</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <button type="submit"
+                                class="w-full py-2.5 bg-sky-600/20 hover:bg-sky-600 text-sky-400 hover:text-white border border-sky-500/30 font-semibold rounded-lg text-sm transition">
+                            <i class="fas fa-arrows-alt-h mr-1"></i> Confirmar Traslado
+                        </button>
+                    </form>
+                </div>
+                @endif
+
                 <!-- Cambiar Estado -->
                 <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl space-y-3">
                     <h3 class="font-bold text-sm uppercase tracking-wider text-gray-300">
@@ -146,7 +175,7 @@
                         @method('PATCH')
                         <input type="hidden" name="estado" value="anulado">
                         <button type="button"
-                                onclick="confirmarEliminacion('anular-pedido-form', '¿Anular comanda {{ $pedido->codigo }}?', 'Se liberará la mesa y el pedido quedará anulado.')"
+                                onclick="confirmarEliminacion('anular-pedido-form', '¿Anular comanda {{ $pedido->codigo }}?', 'Se devolverá el stock, se liberará la mesa y el pedido quedará anulado.')"
                                 class="w-full py-2.5 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 font-semibold rounded-lg text-sm transition">
                             <i class="fas fa-ban mr-1"></i> Anular Pedido
                         </button>

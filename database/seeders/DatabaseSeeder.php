@@ -16,7 +16,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RolesAndUsersSeeder::class,
-            MenuSeeder::class
+            MenuSeeder::class,
+            MesaSeeder::class
         ]);
     }
 }
