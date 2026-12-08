@@ -1,0 +1,161 @@
+<x-app-layout>
+    <x-slot name="header">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <h2 class="font-semibold text-xl text-gray-100 leading-tight flex items-center gap-2">
+                <i class="fas fa-receipt text-amber-400"></i>
+                <span>Comanda {{ $pedido->codigo }}</span>
+                <span class="text-xs uppercase px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                    {{ str_replace('_', ' ', $pedido->estado) }}
+                </span>
+            </h2>
+
+            <a href="{{ route('admin.mesas.index') }}"
+               class="inline-flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm rounded-lg border border-gray-700 transition">
+                <i class="fas fa-arrow-left"></i> Volver al Salón
+            </a>
+        </div>
+    </x-slot>
+
+    <div class="py-8">
+        <div class="max-w-6xl mx-auto sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Detalle Actual del Pedido -->
+            <div class="lg:col-span-2 bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl space-y-6">
+                <div class="flex flex-wrap justify-between gap-4 pb-4 border-b border-gray-800 text-sm">
+                    <div>
+                        <span class="text-gray-400 block text-xs">Ubicación:</span>
+                        <strong class="text-white text-base">
+                            {{ $pedido->mesa ? $pedido->mesa->numero . ' (' . $pedido->mesa->zona . ')' : 'Para Llevar' }}
+                        </strong>
+                    </div>
+                    <div>
+                        <span class="text-gray-400 block text-xs">Atendido por:</span>
+                        <strong class="text-gray-200">{{ $pedido->usuario->name ?? 'N/A' }}</strong>
+                    </div>
+                    <div>
+                        <span class="text-gray-400 block text-xs">Hora de Apertura:</span>
+                        <strong class="text-gray-200">{{ $pedido->created_at->format('d/m/Y H:i') }}</strong>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left text-gray-300">
+                        <thead class="text-xs uppercase bg-gray-800/80 text-gray-400">
+                            <tr>
+                                <th class="px-4 py-3">Cant.</th>
+                                <th class="px-4 py-3">Plato / Bebida</th>
+                                <th class="px-4 py-3 text-right">P. Unit.</th>
+                                <th class="px-4 py-3 text-right">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-800">
+                            @foreach($pedido->detalles as $det)
+                            <tr>
+                                <td class="px-4 py-3 font-bold text-amber-400">{{ $det->cantidad }}x</td>
+                                <td class="px-4 py-3">
+                                    <div class="font-semibold text-white">{{ $det->producto->nombre }}</div>
+                                    @if($det->nota_cocina)
+                                        <div class="text-xs text-amber-400 italic">
+                                            <i class="fas fa-comment-alt mr-1"></i>{{ $det->nota_cocina }}
+                                        </div>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3 text-right">Bs. {{ number_format($det->precio_unitario, 2) }}</td>
+                                <td class="px-4 py-3 text-right font-semibold text-emerald-400">
+                                    Bs. {{ number_format($det->subtotal, 2) }}
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex justify-between items-center pt-4 border-t border-gray-800">
+                    <span class="text-base font-bold text-gray-300">TOTAL CONSUMO:</span>
+                    <span class="text-2xl font-bold text-emerald-400">Bs. {{ number_format($pedido->total, 2) }}</span>
+                </div>
+            </div>
+
+            <!-- Panel Derecho: Agregar más platos y Acciones -->
+            <div class="space-y-6">
+                @if(!in_array($pedido->estado, ['pagado', 'anulado']))
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl space-y-4">
+                    <h3 class="font-bold text-sm uppercase tracking-wider text-amber-400">
+                        <i class="fas fa-plus-circle mr-1"></i> Agregar Más Platos
+                    </h3>
+
+                    <form action="{{ route('admin.pedidos.agregar_items', $pedido) }}" method="POST" class="space-y-4">
+                        @csrf
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1">Plato / Bebida *</label>
+                            <select name="producto_id" required
+                                    class="w-full rounded-lg bg-gray-950 border-gray-700 text-gray-100 text-sm focus:border-amber-500">
+                                @foreach($categorias as $cat)
+                                    <optgroup label="{{ $cat->nombre }}">
+                                        @foreach($cat->productos as $prod)
+                                            <option value="{{ $prod->id }}">
+                                                {{ $prod->nombre }} - Bs. {{ number_format($prod->precio, 2) }}
+                                            </option>
+                                        @endforeach
+                                    </optgroup>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs text-gray-400 mb-1">Cant. *</label>
+                                <input type="number" name="cantidad" value="1" min="1" required
+                                       class="w-full rounded-lg bg-gray-950 border-gray-700 text-gray-100 text-sm">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-xs text-gray-400 mb-1">Nota Cocina</label>
+                                <input type="text" name="nota_cocina" placeholder="Ej. bien cocido"
+                                       class="w-full rounded-lg bg-gray-950 border-gray-700 text-gray-100 text-sm">
+                            </div>
+                        </div>
+
+                        <button type="submit"
+                                class="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-gray-950 font-bold rounded-lg text-sm transition">
+                            <i class="fas fa-plus mr-1"></i> Añadir a Comanda
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Cambiar Estado -->
+                <div class="bg-gray-900 border border-gray-800 rounded-xl p-6 shadow-xl space-y-3">
+                    <h3 class="font-bold text-sm uppercase tracking-wider text-gray-300">
+                        <i class="fas fa-tasks mr-1 text-sky-400"></i> Flujo de Atención
+                    </h3>
+
+                    @if($pedido->estado !== 'entregado')
+                    <form action="{{ route('admin.pedidos.estado', $pedido) }}" method="POST">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="estado" value="entregado">
+                        <button type="submit"
+                                class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-lg text-sm transition">
+                            <i class="fas fa-concierge-bell mr-1"></i> Marcar Entregado (Pedir Cuenta)
+                        </button>
+                    </form>
+                    @endif
+
+                    @can('pedidos.anular')
+                    <form id="anular-pedido-form" action="{{ route('admin.pedidos.estado', $pedido) }}" method="POST">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="estado" value="anulado">
+                        <button type="button"
+                                onclick="confirmarEliminacion('anular-pedido-form', '¿Anular comanda {{ $pedido->codigo }}?', 'Se liberará la mesa y el pedido quedará anulado.')"
+                                class="w-full py-2.5 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 font-semibold rounded-lg text-sm transition">
+                            <i class="fas fa-ban mr-1"></i> Anular Pedido
+                        </button>
+                    </form>
+                    @endcan
+                </div>
+                @endif
+            </div>
+
+        </div>
+    </div>
+</x-app-layout>
