@@ -279,7 +279,7 @@
         <div x-show="modalAbierto" x-cloak
              class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
             <div @click.away="modalAbierto = false"
-                 class="bg-gray-900 border border-gray-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-5">
+                 class="bg-gray-900 border border-gray-700 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-5">
                 <div class="flex items-center justify-between border-b border-gray-800 pb-3">
                     <h3 class="font-bold text-lg text-white flex items-center gap-2">
                         <i class="fas fa-cash-register text-emerald-400"></i>
@@ -320,6 +320,20 @@
                             <option value="tarjeta">Tarjeta Débito / Crédito</option>
                             <option value="mixto">Pago Mixto</option>
                         </select>
+                    </div>
+
+                    <!-- Vista previa automática del QR Simple -->
+                    <div x-show="metodoPago === 'qr'" x-transition x-cloak
+                         class="bg-white rounded-xl p-4 text-center space-y-2 border-2 border-sky-500 shadow-lg">
+                        <p class="text-xs font-extrabold text-gray-900 uppercase tracking-wide">
+                            <i class="fas fa-qrcode text-sky-600 mr-1"></i> Escanear QR Simple — Restaurante SCZ
+                        </p>
+                        <img src="{{ asset('images/qr-restaurante.jpg') }}"
+                             alt="QR Simple Restaurante SCZ"
+                             class="w-44 h-44 mx-auto object-contain rounded-lg border border-gray-200">
+                        <p class="text-xs text-gray-700 font-bold">
+                            Monto exacto a transferir: <span class="text-sky-700" x-text="'Bs. ' + totalCobrar.toFixed(2)"></span>
+                        </p>
                     </div>
 
                     <div class="grid grid-cols-2 gap-4">
