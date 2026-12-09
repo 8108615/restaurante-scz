@@ -27,6 +27,9 @@
 
         <div class="max-w-sm mx-auto bg-white text-gray-900 p-6 rounded-xl shadow-2xl font-mono text-xs space-y-4" id="area-arqueo">
             <div class="text-center border-b border-dashed border-gray-400 pb-3">
+                <img src="{{ asset('images/logo-scz.png') }}"
+                     alt="Logo Restaurante SCZ"
+                     class="w-16 h-16 mx-auto mb-1.5 rounded-full object-cover grayscale contrast-125">
                 <h3 class="text-base font-extrabold uppercase">RESTAURANTE SCZ</h3>
                 <p>Santa Cruz de la Sierra - Bolivia</p>
                 <p class="mt-1 font-bold">CIERRE Y ARQUEO DE CAJA</p>

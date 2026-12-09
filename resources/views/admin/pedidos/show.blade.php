@@ -9,10 +9,16 @@
                 </span>
             </h2>
 
-            <a href="{{ route('admin.mesas.index') }}"
-               class="inline-flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm rounded-lg border border-gray-700 transition">
-                <i class="fas fa-arrow-left"></i> Volver al Salón
-            </a>
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="window.print()"
+                        class="inline-flex items-center gap-2 px-4 py-2 bg-amber-500 hover:bg-amber-600 text-gray-950 font-bold text-sm rounded-lg shadow transition">
+                    <i class="fas fa-print"></i> Imprimir Pre-cuenta
+                </button>
+                <a href="{{ route('admin.mesas.index') }}"
+                   class="inline-flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-200 text-sm rounded-lg border border-gray-700 transition">
+                    <i class="fas fa-arrow-left"></i> Volver al Salón
+                </a>
+            </div>
         </div>
     </x-slot>
 
@@ -187,4 +193,64 @@
 
         </div>
     </div>
+
+    <!-- Formato Térmico 80mm oculto en pantalla, visible solo al imprimir -->
+    <div id="area-precuenta" class="hidden font-mono text-xs text-black bg-white p-4">
+        <div class="text-center border-b border-dashed border-gray-400 pb-2 mb-2">
+            <img src="{{ asset('images/logo-scz.png') }}" alt="Logo" class="w-14 h-14 mx-auto mb-1 rounded-full grayscale contrast-125">
+            <h3 class="text-sm font-extrabold uppercase">RESTAURANTE SCZ</h3>
+            <p>Santa Cruz de la Sierra - Bolivia</p>
+            <p class="mt-1 font-bold">PRE-CUENTA DE CONSUMO</p>
+            <p>Comanda: <strong>{{ $pedido->codigo }}</strong></p>
+            <p>Fecha: {{ now()->format('d/m/Y H:i') }}</p>
+        </div>
+
+        <div class="border-b border-dashed border-gray-400 pb-2 mb-2 space-y-0.5">
+            <p><strong>Ubicación:</strong> {{ $pedido->mesa ? $pedido->mesa->numero : 'Para Llevar' }}</p>
+            <p><strong>Mesero:</strong> {{ $pedido->usuario->name ?? 'N/A' }}</p>
+        </div>
+
+        <table class="w-full text-left border-b border-dashed border-gray-400 pb-2 mb-2">
+            <thead>
+                <tr class="border-b border-gray-300">
+                    <th class="py-1">Cant</th>
+                    <th class="py-1">Detalle</th>
+                    <th class="py-1 text-right">Subt.</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($pedido->detalles as $det)
+                <tr>
+                    <td class="py-0.5 align-top">{{ $det->cantidad }}</td>
+                    <td class="py-0.5">{{ $det->producto->nombre }}</td>
+                    <td class="py-0.5 text-right align-top">{{ number_format($det->subtotal, 2) }}</td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+
+        <div class="text-right space-y-1">
+            <p class="text-sm font-extrabold">TOTAL A PAGAR: Bs. {{ number_format($pedido->total, 2) }}</p>
+            <p class="text-[10px] mt-2">Nombre / Razón Social: ______________________</p>
+            <p class="text-[10px]">NIT / CI: ___________________________________</p>
+        </div>
+
+        <div class="text-center pt-3 mt-3 border-t border-dashed border-gray-400 text-[10px]">
+            <p>Documento de control interno</p>
+            <p>Pase por caja para su comprobante</p>
+        </div>
+    </div>
+
+    <style>
+        @media print {
+            body * { visibility: hidden; }
+            #area-precuenta, #area-precuenta * { visibility: visible; display: block; }
+            #area-precuenta table { display: table; }
+            #area-precuenta thead { display: table-header-group; }
+            #area-precuenta tbody { display: table-row-group; }
+            #area-precuenta tr { display: table-row; }
+            #area-precuenta th, #area-precuenta td { display: table-cell; }
+            #area-precuenta { position: absolute; left: 0; top: 0; width: 80mm; }
+        }
+    </style>
 </x-app-layout>

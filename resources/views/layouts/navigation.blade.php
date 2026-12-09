@@ -4,8 +4,10 @@
             <div class="flex items-center">
                 <!-- Logo Restaurante SCZ -->
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2 text-amber-400 font-bold text-lg whitespace-nowrap">
-                        <i class="fas fa-utensils text-xl"></i>
+                    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 text-amber-400 font-bold text-lg whitespace-nowrap">
+                        <img src="{{ asset('images/logo-scz.png') }}"
+                             alt="Logo Restaurante SCZ"
+                             class="w-9 h-9 rounded-full object-cover border border-amber-500/60 shadow">
                         <span>Restaurante <span class="text-white">SCZ</span></span>
                     </a>
                 </div>
